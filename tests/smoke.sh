@@ -350,9 +350,9 @@ if [ -n "${KEEPALIVED_EXPECTED_VERSION:-}" ]; then
     }
     jq -e --arg want "cpe:2.3:a:keepalived:keepalived:${expected}:*:*:*:*:*:*:*" \
       '.components[0].cpe == $want' "$sbom" >/dev/null || {
-      err "FAIL: embedded SBOM fragment cpe is not cpe:2.3:a:keepalived:keepalived:${expected}:*:*:*:*:*:*:*"
-      fail=1
-    }
+        err "FAIL: embedded SBOM fragment cpe is not cpe:2.3:a:keepalived:keepalived:${expected}:*:*:*:*:*:*:*"
+        fail=1
+      }
   fi
 else
   log "note: KEEPALIVED_EXPECTED_VERSION unset - skipping SBOM fragment check (local run)"
