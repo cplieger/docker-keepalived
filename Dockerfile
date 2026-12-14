@@ -92,6 +92,17 @@ COPY --from=builder /out/usr/share/licenses /usr/share/licenses
 # keepalived runs in genhash mode when it is invoked as genhash (argv[0]).
 RUN ln -s ../sbin/keepalived /usr/bin/genhash
 
+# Reads a copy of base's package database, so the tools installed here are never
+# counted as image packages.
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS apk-licenses
+RUN apk add --no-cache bzip2 curl lzip spdx-licenses-text tar xz zstd
+COPY --from=base /lib/apk/db/installed /image/lib/apk/db/installed
+COPY --from=base /etc/alpine-release /image/etc/alpine-release
+COPY --from=base /etc/apk/arch /image/etc/apk/arch
+COPY scripts/collect-licenses.sh licenses/APK-MANIFEST /tmp/apk-licenses/
+RUN sh /tmp/apk-licenses/collect-licenses.sh --apk /image \
+        --manifest /tmp/apk-licenses/APK-MANIFEST --out /out/usr/share/licenses
+
 FROM base AS test
 ARG KEEPALIVED_VERSION
 ARG KEEPALIVED_SHA256
@@ -110,7 +121,7 @@ RUN KEEPALIVED_EXPECTED_VERSION="${KEEPALIVED_VERSION:?}" \
 # marker COPY is what forces the test stage to build and pass first.
 FROM base AS final
 COPY --from=test /tests-passed /tests-passed
-COPY licenses/ /usr/share/licenses/
+COPY --from=apk-licenses /out/usr/share/licenses/ /usr/share/licenses/
 
 # Scoped to children of PID 1 by command line: the parent alone must not read as
 # healthy, and genhash (the same executable) must not count as a child.
