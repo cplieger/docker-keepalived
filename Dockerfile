@@ -5,7 +5,7 @@ ARG KEEPALIVED_VERSION=v2.4.3
 # repin: dep=acassen/keepalived url=https://www.keepalived.org/software/keepalived-{version_nov}.tar.gz
 ARG KEEPALIVED_SHA256=a0faef8e401c143487b131b526df7541c1e33d9b8814642fa9dfe8bb250a9632
 
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS builder
+FROM alpine:3.25.1@sha256:d9cf96350ec9866cddd85dd2e5aabdde338cd3171de5cac73f2d3f02f3eb21e6 AS builder
 
 SHELL ["/bin/ash", "-eo", "pipefail", "-c"]
 
@@ -72,7 +72,7 @@ EOF
 
 COPY LICENSE NOTICE /out/usr/share/licenses/docker-keepalived/
 
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS base
+FROM alpine:3.25.1@sha256:d9cf96350ec9866cddd85dd2e5aabdde338cd3171de5cac73f2d3f02f3eb21e6 AS base
 
 # The `echo` is load-bearing: BuildKit keys a RUN on the args it CONSUMES, so a
 # merely-declared PKG_REFRESH would not bust this layer's cache.
@@ -94,7 +94,7 @@ RUN ln -s ../sbin/keepalived /usr/bin/genhash
 
 # Reads a copy of base's package database, so the tools installed here are never
 # counted as image packages.
-FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS apk-licenses
+FROM alpine:3.25.1@sha256:d9cf96350ec9866cddd85dd2e5aabdde338cd3171de5cac73f2d3f02f3eb21e6 AS apk-licenses
 RUN apk add --no-cache bzip2 curl lzip spdx-licenses-text tar xz zstd
 COPY --from=base /lib/apk/db/installed /image/lib/apk/db/installed
 COPY --from=base /etc/alpine-release /image/etc/alpine-release
