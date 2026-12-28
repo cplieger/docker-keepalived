@@ -1,7 +1,7 @@
 # Example compose for docker-keepalived. See the README for all configuration options and hardening.
 services:
   keepalived:
-    image: ghcr.io/cplieger/docker-keepalived:latest
+    image: ghcr.io/cplieger/docker-keepalived:v2
     container_name: keepalived
     restart: unless-stopped
 
