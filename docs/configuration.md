@@ -49,11 +49,12 @@ Both fail when keepalived starts the script, not when it reads the config, so th
 
 ## Looking after a firewall table
 
-The image has `nft`, so a script can make sure that a firewall table is there before this host takes the virtual address. The container uses the host's network, so `nft` reads and changes the host's own firewall. This script loads the table when it is missing, and fails when it cannot:
+The image has `nft`, so a script can make sure that a firewall table is there before this host takes the virtual address. The container uses the host's network, so `nft` reads and changes the host's own firewall. This script loads the table `inet edge` when it is missing, and fails when the table is not there afterwards:
 
 ```sh
 #!/bin/sh
-nft list table inet edge >/dev/null 2>&1 || nft -f /etc/keepalived/edge.nft
+nft list table inet edge >/dev/null 2>&1 && exit 0
+nft -f /etc/keepalived/edge.nft && nft list table inet edge >/dev/null
 ```
 
 `nft` needs root, so the script runs as root:
@@ -71,7 +72,11 @@ vrrp_script chk_firewall {
 }
 ```
 
-Add `chk_firewall` to the instance's `track_script`, and the instance gives up its address while the script fails. keepalived counts a script it cannot start as passed, as [Scripts that never run](#scripts-that-never-run) says, so check once that it runs: remove the table and see it come back.
+Add `chk_firewall` to the instance's `track_script`, and the instance gives up its address while the script fails.
+
+- The script asks only whether the table is there, not what is in it. After you change `edge.nft`, load it yourself.
+- keepalived counts a script it cannot start as passed. Look for `Error exec-ing command` with the script's name in `docker logs keepalived` after the first start, as [Scripts that never run](#scripts-that-never-run) explains.
+- Do not remove the table to try the script on a host that is in use. Its firewall is open until the script has loaded the table again.
 
 ## Locked memory for vrrp_no_swap
 
