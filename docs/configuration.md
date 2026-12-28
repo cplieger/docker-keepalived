@@ -1,6 +1,6 @@
 # Configuration
 
-This page covers script permissions, config file checks, locked memory, realtime scheduling, reloads, multicast and IPv6 router advertisements. It is for readers who have the quick start running and write their own `keepalived.conf` for this image.
+This page covers script permissions, config file checks, scripts that load a firewall table, locked memory, realtime scheduling, reloads, multicast and IPv6 router advertisements. It is for readers who have the quick start running and write their own `keepalived.conf` for this image.
 
 ## Where settings live
 
@@ -46,6 +46,52 @@ A script that passes every check above can still never run, in two ways:
 - It sits on a filesystem mounted `noexec`.
 
 Both fail when keepalived starts the script, not when it reads the config, so the permission warnings never appear. The image reports both as `Error exec-ing command '/etc/keepalived/scripts/check_app.sh', error <n>: <reason>` in `docker logs`, and `KeepalivedScriptExecFailed` in [`alerts/logql.yaml`](../alerts/logql.yaml) is the rule for it. Watch for it on a track script in particular. keepalived reports the failed start as the check having succeeded, so the host keeps the virtual IP through an outage of whatever that script was watching.
+
+## Looking after a firewall table
+
+The image has `nft`, so a script can make sure that a firewall table is there before this host takes the virtual address. The container uses the host's network, so `nft` reads and changes the host's own firewall. This script loads the table `inet edge` when it is missing, and fails when the table is not there afterwards:
+
+```sh
+#!/bin/sh
+nft list table inet edge >/dev/null 2>&1 && exit 0
+nft -f /etc/keepalived/edge.nft && nft list table inet edge >/dev/null
+```
+
+The first two lines of `edge.nft` let you load it again at any time. Without them `nft` adds your rules to the ones that are there, and a rule you took out stays active:
+
+```text
+add table inet edge
+delete table inet edge
+table inet edge {
+    chain forward {
+        type filter hook forward priority filter; policy accept;
+        # your rules
+    }
+}
+```
+
+Leave `flush ruleset` out of it, which many example files begin with. It removes every table of the host, those of Docker included.
+
+`nft` needs root, so the script runs as root:
+
+```text
+global_defs {
+    enable_script_security
+    script_user root
+}
+
+vrrp_script chk_firewall {
+    script "/etc/keepalived/scripts/firewall.sh"
+    interval 10
+    fall 1
+}
+```
+
+Add `chk_firewall` to the instance's `track_script`, and the instance gives up its address while the script fails.
+
+- Look once at `docker logs keepalived` after the start. It has to show `VRRP_Script(chk_firewall) succeeded`, and no `Error exec-ing command`, because keepalived counts [a script it cannot start](#scripts-that-never-run) as passed. A script whose permissions it refuses is left out with a line that ends in `disabling`, and the address then comes without the check.
+- The script asks only whether the table is there, not what is in it. After you change `edge.nft`, load it with `docker exec keepalived nft -f /etc/keepalived/edge.nft`. With `-c` in front of `-f` the command only says what is wrong with the file, which the script itself cannot tell you.
+- Do not remove the table to try the script on a host that is in use. Its firewall is open until the script has loaded the table again.
 
 ## Locked memory for vrrp_no_swap
 

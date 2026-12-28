@@ -84,7 +84,8 @@ RUN echo "OS package refresh: ${PKG_REFRESH}" \
         libmnl \
         libnftnl \
         libnl3 \
-        libssl3
+        libssl3 \
+        nftables
 
 COPY --from=builder /out/usr/sbin/keepalived /usr/sbin/keepalived
 COPY --from=builder /out/keepalived.cdx.json /usr/share/sbom/keepalived.cdx.json
