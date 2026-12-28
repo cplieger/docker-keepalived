@@ -1,6 +1,6 @@
 # Configuration
 
-This page covers script permissions, config file checks, locked memory, realtime scheduling, reloads, multicast and IPv6 router advertisements. It is for readers who have the quick start running and write their own `keepalived.conf` for this image.
+This page covers script permissions, config file checks, scripts that load a firewall table, locked memory, realtime scheduling, reloads, multicast and IPv6 router advertisements. It is for readers who have the quick start running and write their own `keepalived.conf` for this image.
 
 ## Where settings live
 
@@ -46,6 +46,32 @@ A script that passes every check above can still never run, in two ways:
 - It sits on a filesystem mounted `noexec`.
 
 Both fail when keepalived starts the script, not when it reads the config, so the permission warnings never appear. The image reports both as `Error exec-ing command '/etc/keepalived/scripts/check_app.sh', error <n>: <reason>` in `docker logs`, and `KeepalivedScriptExecFailed` in [`alerts/logql.yaml`](../alerts/logql.yaml) is the rule for it. Watch for it on a track script in particular. keepalived reports the failed start as the check having succeeded, so the host keeps the virtual IP through an outage of whatever that script was watching.
+
+## Looking after a firewall table
+
+The image has `nft`, so a script can make sure that a firewall table is there before this host takes the virtual address. The container uses the host's network, so `nft` reads and changes the host's own firewall. This script loads the table when it is missing, and fails when it cannot:
+
+```sh
+#!/bin/sh
+nft list table inet edge >/dev/null 2>&1 || nft -f /etc/keepalived/edge.nft
+```
+
+`nft` needs root, so the script runs as root:
+
+```text
+global_defs {
+    enable_script_security
+    script_user root
+}
+
+vrrp_script chk_firewall {
+    script "/etc/keepalived/scripts/firewall.sh"
+    interval 10
+    fall 1
+}
+```
+
+Add `chk_firewall` to the instance's `track_script`, and the instance gives up its address while the script fails. keepalived counts a script it cannot start as passed, as [Scripts that never run](#scripts-that-never-run) says, so check once that it runs: remove the table and see it come back.
 
 ## Locked memory for vrrp_no_swap
 
