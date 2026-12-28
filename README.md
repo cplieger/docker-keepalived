@@ -2,6 +2,8 @@
 
 [![Image Size](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cplieger/docker-keepalived/badges/size.json)](https://github.com/cplieger/docker-keepalived/pkgs/container/docker-keepalived) [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](https://github.com/cplieger/docker-keepalived/pkgs/container/docker-keepalived) [![base: Alpine](https://img.shields.io/badge/base-Alpine-0D597F?logo=alpinelinux)](https://github.com/cplieger/docker-keepalived/blob/main/Dockerfile) [![SBOM](https://img.shields.io/badge/SBOM-SPDX-1D4ED8)](https://github.com/cplieger/docker-keepalived/releases)
 
+This README may describe changes that are not released yet. For the newest stable release, follow the [README on the `main` branch](https://github.com/cplieger/docker-keepalived/blob/main/README.md).
+
 <!-- hub-overview BEGIN -->
 docker-keepalived runs [keepalived](https://www.keepalived.org/) in a container, so two or more Linux hosts share a virtual IP address that moves to a healthy host when one fails. You write the `keepalived.conf`. The image does not generate one from settings.
 
@@ -36,7 +38,7 @@ The image is on GitHub Container Registry and on Docker Hub as `cplieger/docker-
 ```yaml
 services:
   keepalived:
-    image: ghcr.io/cplieger/docker-keepalived:latest
+    image: ghcr.io/cplieger/docker-keepalived:v2
     container_name: keepalived
     restart: unless-stopped
 
