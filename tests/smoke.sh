@@ -220,9 +220,14 @@ if [ -n "${KEEPALIVED_EXPECTED_VERSION:-}" ] && [ -n "$iface" ]; then
     err "FAIL: the realtime check found no VRRP child of keepalived"
     rt_ok=0
   else
-    kill -STOP "$vrrp_pid"
-    sleep 3
-    kill -CONT "$vrrp_pid"
+    # A stop that meets the child at work, and not waiting for a timer, makes none late.
+    for _ in 1 2 3; do
+      kill -STOP "$vrrp_pid"
+      sleep 3
+      kill -CONT "$vrrp_pid"
+      sleep 1
+      [ "$(rt_count 'A thread timer expired')" -eq 0 ] || break
+    done
     runs_after_stall=$(rt_runs)
     if ! rt_wait_runs $((runs_after_stall + 5)); then
       err "FAIL: the track script did not run 5 more times after the stall"
@@ -235,7 +240,7 @@ if [ -n "${KEEPALIVED_EXPECTED_VERSION:-}" ] && [ -n "$iface" ]; then
     # Without the stall line the auto-priority path never ran and every count
     # below would hold for any binary.
     if [ "$(rt_count 'A thread timer expired')" -eq 0 ]; then
-      err "FAIL: a 3s stop of the VRRP child was not reported as a late timer"
+      err "FAIL: three 3s stops of the VRRP child were not reported as a late timer"
       rt_ok=0
     elif [ "$(rt_count 'cannot raise priority')" -ne 1 ] \
       || [ "$(rt_count 'Set realtime priority')" -ne 0 ] \
