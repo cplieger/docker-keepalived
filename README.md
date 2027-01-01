@@ -1,8 +1,8 @@
 # docker-keepalived
 
-[![Image Size](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/cplieger/docker-keepalived/badges/size.json)](https://github.com/cplieger/docker-keepalived/pkgs/container/docker-keepalived) [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](https://github.com/cplieger/docker-keepalived/pkgs/container/docker-keepalived) [![base: Alpine](https://img.shields.io/badge/base-Alpine-0D597F?logo=alpinelinux)](https://github.com/cplieger/docker-keepalived/blob/main/Dockerfile) [![SBOM](https://img.shields.io/badge/SBOM-SPDX-1D4ED8)](https://github.com/cplieger/docker-keepalived/releases)
+[![Image Size](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/escarcelle/docker-keepalived/badges/size.json)](https://github.com/escarcelle/docker-keepalived/pkgs/container/docker-keepalived) [![Platforms](https://img.shields.io/badge/platforms-amd64%20%7C%20arm64-blue)](https://github.com/escarcelle/docker-keepalived/pkgs/container/docker-keepalived) [![base: Alpine](https://img.shields.io/badge/base-Alpine-0D597F?logo=alpinelinux)](https://github.com/escarcelle/docker-keepalived/blob/dev/Dockerfile) [![SBOM](https://img.shields.io/badge/SBOM-SPDX-1D4ED8)](https://github.com/escarcelle/docker-keepalived/releases)
 
-This README may describe changes that are not released yet. For the newest stable release, follow the [README on the `main` branch](https://github.com/cplieger/docker-keepalived/blob/main/README.md).
+This README may describe changes that are not released yet. For the newest stable release, follow the [README on the `main` branch](https://github.com/escarcelle/docker-keepalived/blob/main/README.md).
 
 <!-- hub-overview BEGIN -->
 docker-keepalived runs [keepalived](https://www.keepalived.org/) in a container, so two or more Linux hosts share a virtual IP address that moves to a healthy host when one fails. You write the `keepalived.conf`. The image does not generate one from settings.
@@ -33,7 +33,7 @@ docker-keepalived is free software under the Apache-2.0 license, and keepalived 
 
 ## Quick start
 
-The image is on GitHub Container Registry and on Docker Hub as `cplieger/docker-keepalived`, for `amd64` and `arm64`. This is the [`compose.yaml`](compose.yaml) in this repository. Besides `latest`, each release is [tagged](https://github.com/cplieger/docs/blob/main/docs/images.md#which-tag-to-use) with its full, minor and major version, such as `v2.4.0`, `v2.4` and `v2`, so every host can run the same release. These tags number the image, not keepalived. Each image's [software bill of materials](https://github.com/cplieger/docs/blob/main/docs/images.md#reading-the-software-bill-of-materials) names the keepalived version it contains.
+The image is on GitHub Container Registry, for `amd64` and `arm64`. This is the [`compose.yaml`](compose.yaml) in this repository. Besides `latest`, each release is [tagged](https://github.com/cplieger/docs/blob/main/docs/images.md#which-tag-to-use) with its full, minor and major version, such as `v2.4.0`, `v2.4` and `v2`, so every host can run the same release. To try the newest test version, take `ghcr.io/escarcelle/docker-keepalived:dev`. These tags number the image, not keepalived. Each image's [software bill of materials](https://github.com/cplieger/docs/blob/main/docs/images.md#reading-the-software-bill-of-materials) names the keepalived version it contains. For `dev`, follow [Apps that have moved](https://github.com/cplieger/docs/blob/main/docs/images.md#apps-that-have-moved).
 
 ```yaml
 services:
@@ -175,7 +175,7 @@ This project was built with AI assistance. The human maintainer defines architec
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE). The image carries the license text of every bundled component under `/usr/share/licenses/`. The build collects the Alpine packages' license texts: each package's license files from its source archives on Alpine's distfiles mirror, plus the SPDX text of each license it declares. [`licenses/APK-MANIFEST`](licenses/APK-MANIFEST) names every Alpine package in the image, and the build fails when a package is installed but not listed, listed but not installed, or has no license text.
+Apache-2.0. See [LICENSE](LICENSE). The image carries the license text of every bundled component under `/usr/share/licenses/`. The build collects the Alpine packages' license texts: each package's license files from its source archives on Alpine's distfiles mirror, plus the SPDX text of each license it declares. [`licenses/APK-MANIFEST`](licenses/APK-MANIFEST) names every Alpine package in the image. The checks fail when a package is installed but not listed, or listed but not installed, and the build fails when one has no license text.
 
 The bundled component is keepalived itself, which is GPL-2.0-or-later. The build fetches the pinned release tarball `https://www.keepalived.org/software/keepalived-<version>.tar.gz`, at the version the `KEEPALIVED_VERSION` argument in the [`Dockerfile`](Dockerfile) pins without its leading `v`, verifies the pinned SHA256, and applies the checked-in patches below. keepalived's own `COPYING` travels in the image at `/usr/share/licenses/keepalived/COPYING`, and the upstream project is [acassen/keepalived](https://github.com/acassen/keepalived). That tarball, this repository's `Dockerfile` and the patches are the complete recipe for the keepalived binary in the image, which is how anyone who receives it gets the corresponding source.
 

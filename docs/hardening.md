@@ -40,7 +40,7 @@ The build-time test stops keepalived's VRRP process for three seconds to provoke
 
 ## Verifying the image
 
-The image is signed with cosign and carries a signed software bill of materials. [Checking a signature](https://github.com/cplieger/docs/blob/main/docs/images.md#checking-a-signature) and [Reading the software bill of materials](https://github.com/cplieger/docs/blob/main/docs/images.md#reading-the-software-bill-of-materials) show how to check both, with `docker-keepalived` as the app name.
+GitHub keeps a signed proof of where the image was built, and the image carries a software bill of materials, a list of every package in it. [Apps that have moved](https://github.com/cplieger/docs/blob/main/docs/images.md#apps-that-have-moved) has the commands that check the one and print the other. For an image from `ghcr.io/cplieger`, follow [Checking a signature](https://github.com/cplieger/docs/blob/main/docs/images.md#checking-a-signature).
 
 ## What the image contains
 
@@ -49,4 +49,4 @@ The image is signed with cosign and carries a signed software bill of materials.
 - The Alpine runtime libraries keepalived links against, which are libnl3, libnftnl, libmnl and OpenSSL.
 - `nft` from Alpine's package `nftables`, for [scripts that look after a firewall table](configuration.md#looking-after-a-firewall-table). keepalived itself only asks for its version, when `keepalived.conf` sets `nftables`.
 
-[Renovate](https://github.com/renovatebot/renovate) updates the dependencies. A new keepalived release triggers a version bump, a rebuild and a new image. The runtime libraries move forward at image build time, and a published image is rebuilt once its last successful build is older than a set interval. For a faster patch response, rebuild or pull on your own schedule, or run a [trivy](https://trivy.dev/) scan of the `latest` image.
+[Renovate](https://github.com/renovatebot/renovate) updates the dependencies. A new keepalived release triggers a version bump, a rebuild and a new image. The runtime libraries move forward at image build time. The image `dev` is built again when that closes a serious hole, and once a week when one of its packages has changed. For a faster patch response, rebuild or pull on your own schedule, or run a [trivy](https://trivy.dev/) scan of the `latest` image.
