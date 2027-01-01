@@ -30,7 +30,7 @@ keepalived has no metrics page. Consider [mehdy/keepalived-exporter](https://git
 
 ## Alerting
 
-`alerts/logql.yaml` is the only rule file, because every condition below exists only as a keepalived log line. Load it into Loki's ruler, as [Loading an app's alert rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md#loading-an-apps-alert-rules) shows. It covers:
+`alerts/logql.yaml` is the only rule file, because every condition below exists only as a keepalived log line. First let your log collector set [the label `service_name`](#the-label-service_name). Then load the file into Loki's ruler, as [Loading an app's alert rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md#loading-an-apps-alert-rules) shows. It covers:
 
 | Alert | Fires when | Severity |
 | --- | --- | --- |
@@ -46,7 +46,21 @@ keepalived has no metrics page. Consider [mehdy/keepalived-exporter](https://git
 | `KeepalivedChildRespawned` | a child process died and was respawned. The log line names which child | warning |
 | `KeepalivedMemlockFailed` | `mlockall` failed, so `vrrp_no_swap` is inert and the VRRP child can be swapped out | warning |
 
-Thresholds and the `severity` labels are starting points. Change the `container` selector and the `hostname` grouping to the labels your log collector sets.
+Thresholds and the `severity` labels are starting points. Change the `hostname` grouping to the label your log collector sets for the host.
+
+### The label `service_name`
+
+The rules select `{service_name="docker-keepalived"}`. `docker-keepalived` is the image's title, its label `org.opencontainers.image.title`, and your log collector has to copy that title into the label `service_name`. In Grafana Alloy, add this rule to the `discovery.relabel` block of your Docker containers:
+
+```alloy
+rule {
+	source_labels = ["__meta_docker_container_label_org_opencontainers_image_title"]
+	regex         = "(docker-keepalived)"
+	target_label  = "service_name"
+}
+```
+
+The rule changes no other container. With another collector, set the same label for this container. Without it, no rule finds a line.
 
 ### When the two state rules clear
 

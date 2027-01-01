@@ -1,8 +1,9 @@
 # Recommended LogQL alert rules for docker-keepalived, for Loki's ruler.
 # Ship the container's logs to Loki and load this file into Loki's ruler.
 # Firing alerts go through your Alertmanager like any Prometheus alert.
-# Thresholds and severity labels are starting points. Change the container
-# selector and the hostname grouping to the labels your log collector sets.
+# Thresholds and severity labels are starting points. Your log collector has to set
+# the label service_name; docs/monitoring.md says how. Change the hostname grouping
+# to the label it sets for the host.
 # Each matcher keys on log wording from the pinned keepalived release, and
 # tests/smoke.sh checks those strings against the shipped binary.
 # keepalived has no metrics page, so this is the image's only rule file.
@@ -19,7 +20,7 @@ groups:
         expr: |
           max by (hostname, script) (
             last_over_time(
-              {container="keepalived"} |= "VRRP_Script("
+              {service_name="docker-keepalived"} |= "VRRP_Script("
                 |~ "VRRP_Script\\(.*\\) (failed|timed_out|succeeded)\\b"
                 | regexp "VRRP_Script\\((?P<script>[^)]+)\\) (?P<vstatus>failed|timed_out|succeeded)"
                 | label_format bad=`{{ if eq .vstatus "succeeded" }}0{{ else }}1{{ end }}`
@@ -41,7 +42,7 @@ groups:
         expr: |
           max by (hostname, vrrp_instance) (
             last_over_time(
-              {container="keepalived"}
+              {service_name="docker-keepalived"}
                 |~ "(?i)\\(([^)]+)\\):? entering (FAULT|BACKUP|MASTER) STATE"
                 | regexp "(?i)\\((?P<vrrp_instance>[^)]+)\\):? entering (?P<vstate>fault|backup|master) state"
                 | label_format faulted=`{{ if eq (lower .vstate) "fault" }}1{{ else }}0{{ end }}`
@@ -62,18 +63,18 @@ groups:
       - alert: KeepalivedDuplicateMaster
         expr: |
           sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "please resolve|equal priority advert received from remote host with our IP address" [15m]
           )) > 0
           or sum by (hostname) (count_over_time(
-            {container="keepalived"} |~ "with lower priority [0-9]+, ours" [30m]
+            {service_name="docker-keepalived"} |~ "with lower priority [0-9]+, ours" [30m]
           )) > 5
           or sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "invalid passwd|Invalid auth type|[0-9]+ auth from|wrong VRRP version|interval mismatch with|icast packet but received" [15m]
           )) > 0
           or sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "authentication (trailer|HMAC|key id)|not a unicast peer|TTL/HL" [15m]
           )) > 0
         for: 0m
@@ -89,12 +90,12 @@ groups:
       - alert: KeepalivedConfigError
         expr: |
           sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "Unknown keyword|\\(([^)]*: )?Line [0-9]+\\)"
             !~ "Line [0-9]+\\) Configuration file '" [15m]
           )) > 0
           or sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "specify unicast peers|at a reload - please restart|auth_hmac active_key" [15m]
           )) > 0
         for: 0m
@@ -110,11 +111,11 @@ groups:
       - alert: KeepalivedConfigUnusable
         expr: |
           sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "(Unable to read|Failed to open) configuration file|Configuration file '" [15m]
           )) > 0
           or sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "has no configuration to run" [15m]
           )) > 0
         for: 0m
@@ -129,7 +130,7 @@ groups:
             idle. Check the named file and its mode.
       - alert: KeepalivedScriptDisabled
         expr: |
-          sum by (hostname) (count_over_time({container="keepalived"} |~ "script.*- disabling|Disabling track script|Wrong file type found in script path|cannot be accessed - " [15m])) > 0
+          sum by (hostname) (count_over_time({service_name="docker-keepalived"} |~ "script.*- disabling|Disabling track script|Wrong file type found in script path|cannot be accessed - " [15m])) > 0
         for: 0m
         labels:
           severity: critical
@@ -143,7 +144,7 @@ groups:
       - alert: KeepalivedScriptExecFailed
         expr: |
           sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "Error exec-ing command|Couldn't (find|execute) command" [15m]
           )) > 0
         for: 0m
@@ -159,7 +160,7 @@ groups:
       - alert: KeepalivedPermanentError
         expr: |
           sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "exited with permanent error|Non-existent interface specified in configuration" [15m]
           )) > 0
         for: 0m
@@ -174,7 +175,7 @@ groups:
             permanent error" line.
       - alert: KeepalivedChildRespawned
         expr: |
-          sum by (hostname) (count_over_time({container="keepalived"} |= "died: Respawning" [15m])) > 0
+          sum by (hostname) (count_over_time({service_name="docker-keepalived"} |= "died: Respawning" [15m])) > 0
         for: 0m
         labels:
           severity: warning
@@ -187,7 +188,7 @@ groups:
             this one for the exit status.
       - alert: KeepalivedMemlockFailed
         expr: |
-          sum by (hostname) (count_over_time({container="keepalived"} |= "Unable to lock process in memory" [15m])) > 0
+          sum by (hostname) (count_over_time({service_name="docker-keepalived"} |= "Unable to lock process in memory" [15m])) > 0
         for: 0m
         labels:
           severity: warning
@@ -201,7 +202,7 @@ groups:
       - alert: KeepalivedVIPOperationRefused
         expr: |
           sum by (hostname) (count_over_time(
-            {container="keepalived"}
+            {service_name="docker-keepalived"}
             |~ "Netlink: error: .*type=RTM_(NEW|DEL)(ADDR|ROUTE|RULE)|Not adding address "
             !~ "Netlink: error: .*\\(3\\), type=RTM_DELROUTE" [15m]
           )) > 0
