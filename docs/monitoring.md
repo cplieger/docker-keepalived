@@ -30,7 +30,7 @@ keepalived has no metrics page. Consider [mehdy/keepalived-exporter](https://git
 
 ## Alerting
 
-`alerts/logql.yaml` is the only rule file, because every condition below exists only as a keepalived log line. Load it into Loki's ruler, as [Loading an app's alert rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md#loading-an-apps-alert-rules) shows. It covers:
+`alerts/logql.yaml` is the only rule file, because every condition below exists only as a keepalived log line. First let your log collector set [the label `service_name`](#the-label-service_name). Then load the file into Loki's ruler, as [Loading an app's alert rules](https://github.com/cplieger/docs/blob/main/docs/monitoring.md#loading-an-apps-alert-rules) shows. It covers:
 
 | Alert | Fires when | Severity |
 | --- | --- | --- |
@@ -55,12 +55,12 @@ The rules select `{service_name="docker-keepalived"}`. `docker-keepalived` is th
 ```alloy
 rule {
 	source_labels = ["__meta_docker_container_label_org_opencontainers_image_title"]
-	regex         = "(.+)"
+	regex         = "(docker-keepalived)"
 	target_label  = "service_name"
 }
 ```
 
-A container whose image has no title keeps the name it had. With another collector, set the same label for this container. Without it, no rule finds a line.
+The rule changes no other container. With another collector, set the same label for this container. Without it, no rule finds a line.
 
 ### When the two state rules clear
 
