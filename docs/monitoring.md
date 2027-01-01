@@ -46,7 +46,21 @@ keepalived has no metrics page. Consider [mehdy/keepalived-exporter](https://git
 | `KeepalivedChildRespawned` | a child process died and was respawned. The log line names which child | warning |
 | `KeepalivedMemlockFailed` | `mlockall` failed, so `vrrp_no_swap` is inert and the VRRP child can be swapped out | warning |
 
-Thresholds and the `severity` labels are starting points. Change the `container` selector and the `hostname` grouping to the labels your log collector sets.
+Thresholds and the `severity` labels are starting points. Change the `hostname` grouping to the label your log collector sets for the host.
+
+### The label `service_name`
+
+The rules select `{service_name="docker-keepalived"}`. `docker-keepalived` is the image's title, its label `org.opencontainers.image.title`, and your log collector has to copy that title into the label `service_name`. In Grafana Alloy, add this rule to the `discovery.relabel` block of your Docker containers:
+
+```alloy
+rule {
+	source_labels = ["__meta_docker_container_label_org_opencontainers_image_title"]
+	regex         = "(.+)"
+	target_label  = "service_name"
+}
+```
+
+A container whose image has no title keeps the name it had. With another collector, set the same label for this container. Without it, no rule finds a line.
 
 ### When the two state rules clear
 
